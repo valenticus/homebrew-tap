@@ -1,9 +1,9 @@
 cask "agent-usage-monitor" do
   arch arm: "Apple-Silicon", intel: "Intel"
 
-  version "0.4.0"
-  sha256 arm:   "0b6a2efae703da70fcd122ce0c67f1b419350cde68ed36bd9cd4d1be6ffe9543",
-         intel: "68a4dd63cdf392cfc15f04557ebccce00a51438230649de089a1f75a721c4d9e"
+  version "0.5.0"
+  sha256 arm:   "d93406ab610a40b376024d597f14488f8d794c3fc46c534a79a4a28c7356e9bc",
+         intel: "a4ee80b73622c88a135770118a00e670f51f98c8ca9ae61e6985cbe94894c8ed"
 
   url "https://github.com/valenticus/agent-usage-monitor/releases/download/v#{version}/Agent-Usage-Monitor-#{version}-macOS-#{arch}.dmg"
   name "Agent Usage Monitor"
@@ -15,9 +15,26 @@ cask "agent-usage-monitor" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Agent Usage Monitor.app"
+
+  # This ownership marker is independent of appdir and HOMEBREW_PREFIX. It is
+  # only a notice/channel signal; AUM never treats it as update permission.
+  postflight_steps do
+    mkdir_p "Library/Application Support/Agent Usage Monitor", base: :home
+    write_file "Library/Application Support/Agent Usage Monitor/install-channel",
+               "channel=homebrew\n",
+               base: :home
+  end
+
+  # Remove only this exact marker. Settings and user data remain intact unless
+  # the user explicitly requests --zap.
+  uninstall_postflight_steps do
+    if_path_exists "Library/Application Support/Agent Usage Monitor/install-channel", base: :home do
+      remove "Library/Application Support/Agent Usage Monitor/install-channel", base: :home
+    end
+  end
 
   uninstall quit: "com.valenticus.agent-usage-monitor"
 
